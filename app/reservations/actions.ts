@@ -78,6 +78,6 @@ export async function updateReservation(
   }
 
   // la página de esta reserva quedó guardada en la caché del navegador con los datos viejos
-  revalidatePath(`/test/reservations/${documentId}`);
-  redirect("/test/reservations");
+  revalidatePath(`/reservations/${documentId}`);
+  redirect("/reservations");
 }

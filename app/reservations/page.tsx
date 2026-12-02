@@ -31,7 +31,7 @@ async function ReservationList() {
             <p>
               <strong>Nombre:</strong>{" "}
               <Link
-                href={`/test/reservations/${res.documentId}`}
+                href={`/reservations/${res.documentId}`}
                 className="text-blue-600 underline hover:text-blue-800"
               >
                 {res.name}

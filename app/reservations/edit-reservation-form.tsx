@@ -67,7 +67,7 @@ export function EditReservationForm({
         {isPending ? "Guardando..." : "Guardar cambios"}
       </button>
 
-      <Link href="/test/reservations" className="text-center text-sm underline">
+      <Link href="/reservations" className="text-center text-sm underline">
         Cancelar
       </Link>
     </form>
