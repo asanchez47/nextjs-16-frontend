@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { getReservations } from "@/lib/strapi";
 import { ReservationForm } from "./reservation-form";
@@ -28,7 +29,13 @@ async function ReservationList() {
         <li key={res.documentId} className="border-b py-2">
           <div>
             <p>
-              <strong>Nombre:</strong> {res.name}
+              <strong>Nombre:</strong>{" "}
+              <Link
+                href={`/test/reservations/${res.documentId}`}
+                className="text-blue-600 underline hover:text-blue-800"
+              >
+                {res.name}
+              </Link>
             </p>
             <p>
               <strong>Personas:</strong> {res.persons}

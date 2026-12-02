@@ -21,6 +21,8 @@ const QUERY_HOME_PAGE = {
   },
 };
 
+// ─── Lecturas (públicas) ────────────────────────────
+
 export async function getStrapiData(url: string) {
   console.log("getStrapiData");
   try {
@@ -55,6 +57,7 @@ export type Reservation = {
   name: string;
   persons: number;
   date: string;
+  updatedAt: string;
 };
 
 export async function getReservations(): Promise<Reservation[]> {
@@ -79,4 +82,63 @@ export async function getReservation(
 
   const json = await response.json();
   return json.data;
+}
+
+// ─── Escrituras (con token) ─────────────────────────
+
+export type ReservationInput = {
+  name: string;
+  persons: number;
+  date: Date;
+};
+
+function authHeaders() {
+  return {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${process.env.STRAPI_API_TOKEN}`,
+  };
+}
+
+export async function createReservationInStrapi(input: ReservationInput) {
+  const response = await fetch(`${BASE_URL}/api/reservations`, {
+    method: "POST",
+    headers: authHeaders(),
+    // shortcut: toISOString usa la zona horaria del servidor; vale en local, revisar al desplegar
+    body: JSON.stringify({ data: { ...input, date: input.date.toISOString() } }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`No se pudo crear la reserva (status ${response.status}).`);
+  }
+}
+
+export async function deleteReservationInStrapi(documentId: string) {
+  const response = await fetch(
+    `${BASE_URL}/api/reservations/${encodeURIComponent(documentId)}`,
+    { method: "DELETE", headers: authHeaders() },
+  );
+
+  if (!response.ok) {
+    throw new Error(`No se pudo borrar la reserva (status ${response.status}).`);
+  }
+}
+
+
+export async function updateReservationInStrapi(
+  documentId: string,
+  input: ReservationInput,
+) {
+  const response = await fetch(
+    `${BASE_URL}/api/reservations/${encodeURIComponent(documentId)}`,
+    {
+      method: "PUT",
+      headers: authHeaders(),
+      // shortcut: toISOString usa la zona horaria del servidor; vale en local, revisar al desplegar
+      body: JSON.stringify({ data: { ...input, date: input.date.toISOString() } }),
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(`No se pudo actualizar la reserva (status ${response.status}).`);
+  }
 }
