@@ -1,5 +1,5 @@
 import qs from "qs";
-import { cacheLife, cacheTag, revalidateTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
 export const BASE_URL =
   process.env.NEXT_PUBLIC_STRAPI_API_URL || "http://localhost:1337";
@@ -40,11 +40,10 @@ export async function getStrapiData(url: string) {
 export async function getHomePage() {
   "use cache";
 
-  cacheLife({ expire: 60 * 60 * 1000 }); // Cache for 1 hour
+  //cacheLife({ expire: 60 * 60 * 1000 }); // Cache for 41 days
 
-  //cacheTag("home-page"); // Tag the cache for this specific page
-
-  //revalidateTag("home-page"); // Invalidate the cache for this page when needed
+  cacheLife("days");
+  cacheTag("home-page"); // Tag the cache for this specific page
 
   const query = qs.stringify(QUERY_HOME_PAGE, { encodeValuesOnly: true });
   const response = await getStrapiData(`/api/home-page?${query}`);
@@ -61,13 +60,22 @@ export type Reservation = {
 };
 
 export async function getReservations(): Promise<Reservation[]> {
-  const response = await getStrapiData(`/api/reservations`);
+  "use cache";
+
+  cacheLife("hours"); // Cache for 1 hour
+  cacheTag("reservations"); // Tag the cache for this specific page
+
+  const response = await getStrapiData(`/api/reservations?sort=date:asc`);
   return response.data;
 }
 
 export async function getReservation(
   documentId: string,
 ): Promise<Reservation | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("reservations");
+
   const response = await fetch(
     `${BASE_URL}/api/reservations/${encodeURIComponent(documentId)}`,
   );
@@ -104,7 +112,9 @@ export async function createReservationInStrapi(input: ReservationInput) {
     method: "POST",
     headers: authHeaders(),
     // shortcut: toISOString usa la zona horaria del servidor; vale en local, revisar al desplegar
-    body: JSON.stringify({ data: { ...input, date: input.date.toISOString() } }),
+    body: JSON.stringify({
+      data: { ...input, date: input.date.toISOString() },
+    }),
   });
 
   if (!response.ok) {
@@ -119,10 +129,11 @@ export async function deleteReservationInStrapi(documentId: string) {
   );
 
   if (!response.ok) {
-    throw new Error(`No se pudo borrar la reserva (status ${response.status}).`);
+    throw new Error(
+      `No se pudo borrar la reserva (status ${response.status}).`,
+    );
   }
 }
-
 
 export async function updateReservationInStrapi(
   documentId: string,
@@ -134,11 +145,15 @@ export async function updateReservationInStrapi(
       method: "PUT",
       headers: authHeaders(),
       // shortcut: toISOString usa la zona horaria del servidor; vale en local, revisar al desplegar
-      body: JSON.stringify({ data: { ...input, date: input.date.toISOString() } }),
+      body: JSON.stringify({
+        data: { ...input, date: input.date.toISOString() },
+      }),
     },
   );
 
   if (!response.ok) {
-    throw new Error(`No se pudo actualizar la reserva (status ${response.status}).`);
+    throw new Error(
+      `No se pudo actualizar la reserva (status ${response.status}).`,
+    );
   }
 }

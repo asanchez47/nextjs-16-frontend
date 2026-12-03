@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh, revalidatePath } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   createReservationInStrapi,
@@ -36,7 +36,8 @@ export async function createReservation(
     return { ok: false, message: (error as Error).message, fields };
   }
 
-  refresh();
+  updateTag("reservations");
+  refresh(); // Refresh the current page to reflect the new reservation
   return { ok: true, message: "Reserva creada con éxito." };
 }
 
@@ -46,7 +47,8 @@ export async function deleteReservation(formData: FormData) {
   if (!documentId) return;
 
   await deleteReservationInStrapi(documentId);
-  refresh();
+  updateTag("reservations");
+  refresh(); // Refresh the current page to reflect the deleted reservation
 }
 
 
@@ -77,7 +79,7 @@ export async function updateReservation(
     return { ok: false, message: (error as Error).message, fields };
   }
 
-  // la página de esta reserva quedó guardada en la caché del navegador con los datos viejos
-  revalidatePath(`/reservations/${documentId}`);
+  updateTag("reservations");
+  refresh(); // Refresh the current page to reflect the updated reservation
   redirect("/reservations");
 }
