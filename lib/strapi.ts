@@ -1,5 +1,9 @@
+import "server-only";
+
 import qs from "qs";
 import { cacheLife, cacheTag } from "next/cache";
+import { cache } from "react";
+import { getSessionToken } from "./session";
 
 export const BASE_URL =
   process.env.NEXT_PUBLIC_STRAPI_API_URL || "http://localhost:1337";
@@ -157,3 +161,54 @@ export async function updateReservationInStrapi(
     );
   }
 }
+
+// ─── Autenticación ──────────────────────────────────
+
+export async function loginInStrapi(
+  identifier: string,
+  password: string,
+): Promise<string | null> {
+  const response = await fetch(`${BASE_URL}/api/auth/local`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ identifier, password }),
+  });
+
+  if (response.status === 400) return null; // email o contraseña incorrectos
+  if (!response.ok) {
+    throw new Error(`No se pudo iniciar sesión (status ${response.status}).`);
+  }
+
+  const json = await response.json();
+  return json.jwt;
+}
+
+export type User = {
+  id: number;
+  documentId: string;
+  username: string;
+  email: string;
+};
+
+
+export const getCurrentUser = cache(async (): Promise<User | null> => {
+  const token = await getSessionToken();
+  if (!token) return null;
+
+  const response = await fetch(`${BASE_URL}/api/users/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  
+  if (response.status === 401) return null; // token inválido o expirado
+  if (!response.ok) {
+    throw new Error(`No se pudo obtener el usuario actual (status ${response.status}).`);
+  }
+
+  const user = await response.json();
+  return {
+    id: user.id,
+    documentId: user.documentId,
+    username: user.username,
+    email: user.email,
+  };
+});
