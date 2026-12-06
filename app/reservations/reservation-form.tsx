@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useLayoutEffect, useState } from "react";
 import { createReservation, type FormState } from "./actions";
 
 const initialState: FormState = { ok: false, message: "" };
@@ -11,8 +11,19 @@ export function ReservationForm() {
     initialState,
   );
 
+  const [showMessage, setShowMessage] = useState(false);
+
+  // Next esconde la página al navegar (no la destruye): al esconderla, quitamos el mensaje
+  useLayoutEffect(() => () => setShowMessage(false), []);
+
   return (
-    <form action={formAction} className="mt-6 flex max-w-sm flex-col gap-3">
+    <form
+      action={(formData) => {
+        setShowMessage(true);
+        formAction(formData);
+      }}
+      className="mt-6 flex max-w-sm flex-col gap-3"
+    >
       <label htmlFor="name">Nombre:</label>
       <input
         id="name"
@@ -44,7 +55,7 @@ export function ReservationForm() {
         className="rounded-md border px-2 py-1"
       />
 
-      {state.message && (
+      {showMessage && state.message && (
         <p
           aria-live="polite"
           className={state.ok ? "text-green-600" : "text-red-600"}
