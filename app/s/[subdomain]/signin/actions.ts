@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { loginInStrapi } from "@/lib/strapi";
 import { createSession } from "@/lib/session";
-import { LoginSchema } from "../schema";
+import { LoginSchema } from "@/app/(auth)/schema";  // Importa el esquema de validación de login
 
 export type LoginState = { message: string; email?: string };   
 

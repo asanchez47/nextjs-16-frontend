@@ -310,3 +310,40 @@ async function requireUser(): Promise<User> {
   if (!user) redirect("/signin");
   return user;
 }
+
+
+// ─── Tenants ────────────────────────────────────────
+
+export type Tenant = {
+  documentId: string;
+  name: string;
+  slug: string;
+};
+
+/**
+ * Busca un tenant (un restaurante) por su slug, que es el subdominio.
+ *
+ * @returns El tenant, o `null` si no existe ninguno con ese slug.
+ */
+export async function getTenantBySlug(slug: string): Promise<Tenant | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("tenants");
+
+  const query = qs.stringify(
+    { filters: { slug: { $eq: slug } } },
+    { encodeValuesOnly: true },
+  );
+  const response = await fetch(`${BASE_URL}/api/tenants?${query}`, {
+    headers: authHeaders(),
+  });
+  if (!response.ok) {
+    throw new Error(`No se pudo cargar el tenant (status ${response.status}).`);
+  }
+
+  const json = await response.json();
+  const tenant = json.data[0];
+  return tenant
+    ? { documentId: tenant.documentId, name: tenant.name, slug: tenant.slug }
+    : null;
+}
