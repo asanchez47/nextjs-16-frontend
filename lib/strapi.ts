@@ -5,6 +5,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { cache } from "react";
 import { getSessionToken } from "./session";
 import { redirect } from "next/navigation";
+import { getTenantSlug } from "./tenant";
 
 export const BASE_URL =
   process.env.NEXT_PUBLIC_STRAPI_API_URL || "http://localhost:1337";
@@ -82,7 +83,7 @@ export type Reservation = {
  */
 export async function getReservations(): Promise<Reservation[]> {
   const user = await requireUser();
-  return fetchUserReservations(user.documentId);
+  return fetchUserReservations(user.documentId, user.tenantSlug);
 }
 
 /**
@@ -98,12 +99,17 @@ export async function getReservation(
   documentId: string
 ): Promise<Reservation | null> {
   const user = await requireUser();
-  const reservations = await fetchUserReservations(user.documentId, documentId);
+  const reservations = await fetchUserReservations(
+    user.documentId,
+    user.tenantSlug,
+    documentId,
+  );
   return reservations[0] ?? null;
 }
 
 async function fetchUserReservations(
   userDocumentId: string,
+  tenantSlug: string,
   documentId?: string,
 ): Promise<Reservation[]> {
   "use cache";
@@ -114,6 +120,7 @@ async function fetchUserReservations(
     {
       filters: {
         user: { documentId: { $eq: userDocumentId } },
+        tenant: { slug: { $eq: tenantSlug } },
         ...(documentId && { documentId: { $eq: documentId } }),
       },
       sort: "date:asc",
@@ -158,6 +165,9 @@ function authHeaders() {
  */
 export async function createReservationInStrapi(input: ReservationInput) {
   const user = await requireUser();
+  const tenant = await getTenantBySlug(user.tenantSlug);
+  if (!tenant) throw new Error("Restaurante no encontrado.");
+
   const response = await fetch(`${BASE_URL}/api/reservations`, {
     method: "POST",
     headers: authHeaders(),
@@ -167,6 +177,7 @@ export async function createReservationInStrapi(input: ReservationInput) {
         ...input, 
         date: input.date.toISOString(),
         user: { connect: [user.documentId] },
+        tenant: { connect: [tenant.documentId] },
       },
     }),
   });
@@ -244,8 +255,9 @@ export async function updateReservationInStrapi(
 /**
  * Comprueba el email (o usuario) y la contraseña con Strapi.
  *
- * @returns El token JWT del usuario, o `null` si los datos son incorrectos.
- *   No distingue entre email y contraseña, para no revelar qué cuentas existen.
+ * @returns El token JWT del usuario, o `null` si los datos son incorrectos
+ *   o si el usuario no pertenece al restaurante de esta dirección. No distingue
+ *   entre esos casos, para no revelar qué cuentas existen ni qué contraseñas son válidas.
  * @throws Si Strapi falla por otro motivo (caído, demasiados intentos…).
  */
 export async function loginInStrapi(
@@ -264,6 +276,12 @@ export async function loginInStrapi(
   }
 
   const json = await response.json();
+
+  // Solo puede entrar en el restaurante al que pertenece
+  const tenantSlug = await getTenantSlug();
+  const userTenantSlug = await fetchUserTenantSlug(json.user.id);
+  if (!tenantSlug || userTenantSlug !== tenantSlug) return null;
+
   return json.jwt;
 }
 
@@ -272,6 +290,7 @@ export type User = {
   documentId: string;
   username: string;
   email: string;
+  tenantSlug: string | null;
 };
 
 
@@ -301,14 +320,30 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
     documentId: user.documentId,
     username: user.username,
     email: user.email,
+    tenantSlug: await fetchUserTenantSlug(user.id),
   };
 });
 
+async function fetchUserTenantSlug(userId: number): Promise<string | null> {
+  const response = await fetch(`${BASE_URL}/api/users/${userId}?populate=tenant`, {
+    headers: authHeaders(),
+  });
+  if (!response.ok) {
+    throw new Error(`No se pudo cargar el restaurante del usuario (status ${response.status}).`);
+  }
 
-async function requireUser(): Promise<User> {
+  const user = await response.json();
+  return user.tenant?.slug ?? null;
+}
+
+async function requireUser(): Promise<User & { tenantSlug: string }> {
   const user = await getCurrentUser();
   if (!user) redirect("/signin");
-  return user;
+
+  const tenantSlug = await getTenantSlug();
+  if (!tenantSlug || user.tenantSlug !== tenantSlug) redirect("/signin");
+
+  return { ...user, tenantSlug };
 }
 
 

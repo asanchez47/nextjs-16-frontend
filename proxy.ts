@@ -1,19 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE } from "@/lib/session";
+import { tenantFromHost } from "@/lib/tenant";
 
 // Páginas de un restaurante que se pueden ver sin iniciar sesión
 const PUBLIC_TENANT_PATHS = ["/", "/signin"];
 
-// shortcut: solo reconoce subdominios de localhost; añadir el dominio real al desplegar
-function getTenant(request: NextRequest): string | null {
-  const hostname = (request.headers.get("host") ?? "").split(":")[0];
-  if (!hostname.endsWith(".localhost")) return null;
-  return hostname.slice(0, -".localhost".length);
-}
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const tenant = getTenant(request);
+  const tenant = tenantFromHost(request.headers.get("host"));
 
   // 1. /s/... es una ruta interna: nadie entra escribiéndola a mano
   if (pathname.startsWith("/s/")) {
