@@ -42,7 +42,6 @@ export async function createReservation(
 }
 
 export async function deleteReservation(formData: FormData) {
-  // shortcut: cualquiera puede borrar cualquier reserva; comprobar el usuario cuando haya login (semana 2)
   const documentId = String(formData.get("documentId") ?? "");
   if (!documentId) return;
 
@@ -56,7 +55,6 @@ export async function updateReservation(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  // shortcut: cualquiera puede editar cualquier reserva; comprobar el usuario cuando haya login (semana 2)
   const documentId = String(formData.get("documentId") ?? "");
   const fields = {
     name: String(formData.get("name") ?? ""),

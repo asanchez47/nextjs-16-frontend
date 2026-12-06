@@ -4,6 +4,7 @@ import qs from "qs";
 import { cacheLife, cacheTag } from "next/cache";
 import { cache } from "react";
 import { getSessionToken } from "./session";
+import { redirect } from "next/navigation";
 
 export const BASE_URL =
   process.env.NEXT_PUBLIC_STRAPI_API_URL || "http://localhost:1337";
@@ -41,6 +42,12 @@ export async function getStrapiData(url: string) {
   }
 }
 
+/**
+ * Contenido de la home (título, descripción y secciones). Es público.
+ *
+ * Se guarda en caché un día con la etiqueta `home-page`: los cambios hechos
+ * en el panel de Strapi pueden tardar hasta un día en verse.
+ */
 export async function getHomePage() {
   "use cache";
 
@@ -54,6 +61,9 @@ export async function getHomePage() {
   return response.data;
 }
 
+
+// ─── Reservas: lecturas (solo las del usuario) ──────
+
 export type Reservation = {
   id: number;
   documentId: string;
@@ -63,40 +73,66 @@ export type Reservation = {
   updatedAt: string;
 };
 
+
+/**
+ * Reservas del usuario conectado, ordenadas por fecha.
+ *
+ * Redirige a `/signin` si no hay una sesión válida. Nunca devuelve
+ * reservas de otros usuarios.
+ */
 export async function getReservations(): Promise<Reservation[]> {
-  "use cache";
-
-  cacheLife("hours"); // Cache for 1 hour
-  cacheTag("reservations"); // Tag the cache for this specific page
-
-  const response = await getStrapiData(`/api/reservations?sort=date:asc`);
-  return response.data;
+  const user = await requireUser();
+  return fetchUserReservations(user.documentId);
 }
 
+/**
+ * Una reserva del usuario conectado.
+ *
+ * Redirige a `/signin` si no hay una sesión válida. Devuelve `null` tanto si
+ * la reserva no existe como si es de otro usuario, para no revelar que existe.
+ *
+ * @param documentId - El `documentId` de la reserva en Strapi.
+ * @returns La reserva, o `null`.
+ */
 export async function getReservation(
-  documentId: string,
+  documentId: string
 ): Promise<Reservation | null> {
+  const user = await requireUser();
+  const reservations = await fetchUserReservations(user.documentId, documentId);
+  return reservations[0] ?? null;
+}
+
+async function fetchUserReservations(
+  userDocumentId: string,
+  documentId?: string,
+): Promise<Reservation[]> {
   "use cache";
   cacheLife("hours");
   cacheTag("reservations");
 
-  const response = await fetch(
-    `${BASE_URL}/api/reservations/${encodeURIComponent(documentId)}`,
+  const query = qs.stringify(
+    {
+      filters: {
+        user: { documentId: { $eq: userDocumentId } },
+        ...(documentId && { documentId: { $eq: documentId } }),
+      },
+      sort: "date:asc",
+    },
+    { encodeValuesOnly: true },
   );
 
-  if (response.status === 404) {
-    return null; // Return null if the reservation is not found
-  }
-
+  const response = await fetch(`${BASE_URL}/api/reservations?${query}`, {
+    headers: authHeaders(),
+  });
   if (!response.ok) {
-    throw new Error(`HTTP error! status: ${response.status}`);
+    throw new Error(`No se pudieron cargar las reservas (status ${response.status}).`);
   }
 
   const json = await response.json();
   return json.data;
 }
 
-// ─── Escrituras (con token) ─────────────────────────
+// ─── Reservas: escrituras ───────────────────────────
 
 export type ReservationInput = {
   name: string;
@@ -111,13 +147,27 @@ function authHeaders() {
   };
 }
 
+/**
+ * Crea una reserva cuyo dueño es el usuario conectado.
+ *
+ * El dueño sale de la sesión verificada, nunca de los datos recibidos.
+ * Redirige a `/signin` si no hay una sesión válida.
+ *
+ * @param input - Datos ya validados (por ejemplo, con `ReservationSchema`).
+ * @throws Si Strapi rechaza la reserva.
+ */
 export async function createReservationInStrapi(input: ReservationInput) {
+  const user = await requireUser();
   const response = await fetch(`${BASE_URL}/api/reservations`, {
     method: "POST",
     headers: authHeaders(),
     // shortcut: toISOString usa la zona horaria del servidor; vale en local, revisar al desplegar
     body: JSON.stringify({
-      data: { ...input, date: input.date.toISOString() },
+      data: { 
+        ...input, 
+        date: input.date.toISOString(),
+        user: { connect: [user.documentId] },
+      },
     }),
   });
 
@@ -126,7 +176,20 @@ export async function createReservationInStrapi(input: ReservationInput) {
   }
 }
 
+/**
+ * Borra una reserva, solo si es del usuario conectado.
+ *
+ * Redirige a `/signin` si no hay una sesión válida.
+ *
+ * @param documentId - El `documentId` de la reserva en Strapi.
+ * @throws "Reserva no encontrada" si no existe o es de otro usuario,
+ *   o un error si Strapi no la puede borrar.
+ */
 export async function deleteReservationInStrapi(documentId: string) {
+  const existing = await getReservation(documentId);
+  if (!existing) {
+    throw new Error("Reserva no encontrada");
+  }
   const response = await fetch(
     `${BASE_URL}/api/reservations/${encodeURIComponent(documentId)}`,
     { method: "DELETE", headers: authHeaders() },
@@ -139,10 +202,24 @@ export async function deleteReservationInStrapi(documentId: string) {
   }
 }
 
+/**
+ * Actualiza una reserva, solo si es del usuario conectado. El dueño no cambia.
+ *
+ * Redirige a `/signin` si no hay una sesión válida.
+ *
+ * @param documentId - El `documentId` de la reserva en Strapi.
+ * @param input - Datos ya validados (por ejemplo, con `ReservationSchema`).
+ * @throws "Reserva no encontrada" si no existe o es de otro usuario,
+ *   o un error si Strapi la rechaza.
+ */
 export async function updateReservationInStrapi(
   documentId: string,
   input: ReservationInput,
 ) {
+  const existing = await getReservation(documentId);
+  if (!existing) {
+    throw new Error("Reserva no encontrada");
+  }
   const response = await fetch(
     `${BASE_URL}/api/reservations/${encodeURIComponent(documentId)}`,
     {
@@ -164,6 +241,13 @@ export async function updateReservationInStrapi(
 
 // ─── Autenticación ──────────────────────────────────
 
+/**
+ * Comprueba el email (o usuario) y la contraseña con Strapi.
+ *
+ * @returns El token JWT del usuario, o `null` si los datos son incorrectos.
+ *   No distingue entre email y contraseña, para no revelar qué cuentas existen.
+ * @throws Si Strapi falla por otro motivo (caído, demasiados intentos…).
+ */
 export async function loginInStrapi(
   identifier: string,
   password: string,
@@ -191,6 +275,13 @@ export type User = {
 };
 
 
+/**
+ * Usuario conectado, verificado con Strapi a partir de la cookie de sesión.
+ *
+ * Devuelve `null` si no hay cookie o si el token es falso o está caducado.
+ * Solo pregunta a Strapi una vez por petición (gracias a `cache` de React).
+ * No redirige: para exigir sesión, usa las funciones de reservas.
+ */
 export const getCurrentUser = cache(async (): Promise<User | null> => {
   const token = await getSessionToken();
   if (!token) return null;
@@ -212,3 +303,10 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
     email: user.email,
   };
 });
+
+
+async function requireUser(): Promise<User> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/signin");
+  return user;
+}
