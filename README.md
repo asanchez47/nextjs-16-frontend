@@ -14,9 +14,9 @@ Este repositorio es solo el **frontend**. Necesita un **Strapi 5** con la config
 |---|---|
 | `demo/multi-tenant` | todo: login, reservas por usuario y restaurantes por subdominio |
 | `demo/login-y-reservas-por-usuario` | login y cada usuario con sus reservas, sin restaurantes |
-| `main` | igual que `demo/login-y-reservas-por-usuario` |
+| `main` | igual que `demo/multi-tenant`: la versión más actual |
 
-Para la demo completa: `git switch demo/multi-tenant`.
+Para la demo completa basta con `main` (o `git switch demo/multi-tenant`).
 
 ## Requisitos
 
