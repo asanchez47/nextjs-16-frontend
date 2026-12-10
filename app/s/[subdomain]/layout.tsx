@@ -1,0 +1,36 @@
+import { Suspense } from "react";
+import { getTenantBySlug } from "@/lib/strapi";
+
+// Solo colores hexadecimales: este valor se escribe dentro del CSS de la página
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+
+export default function TenantLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ subdomain: string }>;
+}) {
+  return (
+    <>
+      <Suspense fallback={null}>
+        <TenantTheme params={params} />
+      </Suspense>
+      {children}
+    </>
+  );
+}
+
+async function TenantTheme({
+  params,
+}: {
+  params: Promise<{ subdomain: string }>;
+}) {
+  const { subdomain } = await params;
+  const tenant = await getTenantBySlug(subdomain);
+  const color = tenant?.primaryColor;
+
+  if (!color || !HEX_COLOR.test(color)) return null;
+
+  return <style>{`:root { --primary: ${color}; --ring: ${color}; }`}</style>;
+}

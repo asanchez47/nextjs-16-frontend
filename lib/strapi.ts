@@ -6,6 +6,7 @@ import { cache } from "react";
 import { getSessionToken } from "./session";
 import { redirect } from "next/navigation";
 import { getTenantSlug } from "./tenant";
+import axios from "axios";
 
 export const BASE_URL =
   process.env.NEXT_PUBLIC_STRAPI_API_URL || "http://localhost:1337";
@@ -353,6 +354,7 @@ export type Tenant = {
   documentId: string;
   name: string;
   slug: string;
+  primaryColor: string | null;
 };
 
 /**
@@ -369,16 +371,50 @@ export async function getTenantBySlug(slug: string): Promise<Tenant | null> {
     { filters: { slug: { $eq: slug } } },
     { encodeValuesOnly: true },
   );
-  const response = await fetch(`${BASE_URL}/api/tenants?${query}`, {
-    headers: authHeaders(),
-  });
-  if (!response.ok) {
-    throw new Error(`No se pudo cargar el tenant (status ${response.status}).`);
-  }
+  // DESPUÉS (con axios): el cliente pone la dirección y el token, y lanza el error solo
+  const response = await strapi.get(`/api/tenants?${query}`);
 
-  const json = await response.json();
-  const tenant = json.data[0];
+  // response.data = el JSON ya leído por axios · .data = donde Strapi mete sus resultados
+  const tenant = response.data.data[0];
   return tenant
-    ? { documentId: tenant.documentId, name: tenant.name, slug: tenant.slug }
+    ? { 
+        documentId: tenant.documentId, 
+        name: tenant.name, 
+        slug: tenant.slug, 
+        primaryColor: tenant.primaryColor ?? null,
+      }
     : null;
 }
+
+// ANTES (con fetch), guardado para comparar con la versión con axios de arriba:
+//
+// export async function getTenantBySlug(slug: string): Promise<Tenant | null> {
+//   "use cache";
+//   cacheLife("hours");
+//   cacheTag("tenants");
+//
+//   const query = qs.stringify(
+//     { filters: { slug: { $eq: slug } } },
+//     { encodeValuesOnly: true },
+//   );
+//   const response = await fetch(`${BASE_URL}/api/tenants?${query}`, {
+//     headers: authHeaders(),            // ← el token, en cada llamada
+//   });
+//   if (!response.ok) {                  // ← fetch NO lanza error con 400/404/500: hay que mirarlo a mano
+//     throw new Error(`No se pudo cargar el tenant (status ${response.status}).`);
+//   }
+//
+//   const json = await response.json();  // ← hay que convertir la respuesta a JSON a mano
+//   const tenant = json.data[0];
+//   return tenant
+//     ? { documentId: tenant.documentId, name: tenant.name, slug: tenant.slug }
+//     : null;
+// }
+
+// axios.create crea un axios propio para Strapi con valores por defecto: cada petición
+// hecha con `strapi` ya lleva la dirección (baseURL) y el token de la app (headers).
+// Sin `export`: lleva el token, así que solo se usa dentro de la DAL.
+const strapi = axios.create({
+  baseURL: BASE_URL,
+  headers: { Authorization: `Bearer ${process.env.STRAPI_API_TOKEN}` },
+});

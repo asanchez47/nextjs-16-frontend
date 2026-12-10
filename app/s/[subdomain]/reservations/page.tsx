@@ -32,7 +32,7 @@ async function ReservationList() {
               <strong>Nombre:</strong>{" "}
               <Link
                 href={`/reservations/${res.documentId}`}
-                className="text-blue-600 underline hover:text-blue-800"
+                className="text-primary underline hover:text-primary/80"
               >
                 {res.name}
               </Link>
@@ -49,7 +49,7 @@ async function ReservationList() {
             <button
               type="submit"
               aria-label={`Eliminar reserva de ${res.name}`}
-              className="rounded bg-red-500 px-3 py-1 text-white hover:bg-red-600"
+              className="rounded bg-destructive px-3 py-1 text-white hover:bg-destructive/90"
             >
               Borrar
             </button>
