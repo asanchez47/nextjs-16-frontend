@@ -15,8 +15,6 @@ export async function generateMetadata() {
 export default async function Home() {
   const strapiData = await getHomePage(); // 2
 
-  console.log(strapiData, { depth: null });
-
   const { title, description } = strapiData;
   const [heroSection] = strapiData.sections || [];
 
