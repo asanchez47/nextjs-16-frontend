@@ -24,8 +24,6 @@ export function HeroSection({ data, children, example}: { readonly data: HeroSec
 
   const { heading, subHeading, image, link } = data;
 
-  console.dir(data, { depth: null });
-
   const imageUrl = data.image?.url ? `${BASE_URL}${data.image.url}` : undefined;
 
   return (
