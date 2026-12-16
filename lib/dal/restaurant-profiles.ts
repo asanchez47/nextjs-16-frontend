@@ -2,7 +2,7 @@ import "server-only";
 
 import qs from "qs";
 import { cacheLife, cacheTag } from "next/cache";
-import { BASE_URL, strapi } from "./client";
+import { mediaUrl, strapi } from "./client";
 
 export type RestaurantProfile = {
   tagline: string | null;
@@ -42,8 +42,7 @@ export async function getRestaurantProfile(
   return {
     tagline: profile.tagline ?? null,
     description: profile.description ?? null,
-    // Strapi devuelve la URL del archivo sin dominio ("/uploads/logo.png")
-    logoUrl: profile.logo ? `${BASE_URL}${profile.logo.url}` : null,
+    logoUrl: profile.logo ? mediaUrl(profile.logo.url) : null,
     address: profile.address ?? null,
     phone: profile.phone ?? null,
     email: profile.email ?? null,
