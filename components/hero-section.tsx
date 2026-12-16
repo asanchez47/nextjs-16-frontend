@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BASE_URL } from "@/lib/dal/client";
+import { mediaUrl } from "@/lib/dal/client";
 
 const styles = {
   header: "relative h-[600px] overflow-hidden",
@@ -24,7 +24,7 @@ export function HeroSection({ data, children, example}: { readonly data: HeroSec
 
   const { heading, subHeading, image, link } = data;
 
-  const imageUrl = data.image?.url ? `${BASE_URL}${data.image.url}` : undefined;
+  const imageUrl = data.image?.url ? mediaUrl(data.image.url) : undefined;
 
   return (
     <header className={styles.header}>
