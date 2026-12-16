@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { getReservations } from "@/lib/strapi";
+import { getReservations } from "@/lib/dal/reservations";
 import { ReservationForm } from "./reservation-form";
 import { deleteReservation } from "./actions";
 

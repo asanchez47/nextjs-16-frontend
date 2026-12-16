@@ -6,7 +6,7 @@ import {
   createReservationInStrapi,
   deleteReservationInStrapi,
   updateReservationInStrapi,
-} from "@/lib/strapi";
+} from "@/lib/dal/reservations";
 import { ReservationSchema } from "./schema";
 
 export type FormState = {
