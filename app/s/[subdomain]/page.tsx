@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { getTenantBySlug } from "@/lib/strapi";
+import { buttonVariants } from "@/components/ui/button";
+import { getRestaurantProfile, getTenantBySlug } from "@/lib/strapi";
 
 export default function TenantPage({
   params,
@@ -22,16 +24,33 @@ async function TenantHome({
   params: Promise<{ subdomain: string }>;
 }) {
   const { subdomain } = await params;
-  const tenant = await getTenantBySlug(subdomain);
+  // Las dos consultas a la vez: ninguna necesita el resultado de la otra
+  const [tenant, profile] = await Promise.all([
+    getTenantBySlug(subdomain),
+    getRestaurantProfile(subdomain),
+  ]);
 
   if (!tenant) notFound();
 
   return (
-    <>
-      <h1 className="text-3xl font-bold">{tenant.name}</h1>
-      <p className="mt-2 text-gray-600">
-        Bienvenido a las reservas de {tenant.name}.
+    <section className="max-w-2xl">
+      <h1 className="text-4xl font-bold">{tenant.name}</h1>
+      <p className="mt-2 text-xl text-primary">
+        {profile?.tagline ?? `Bienvenido a ${tenant.name}`}
       </p>
-    </>
+      {profile?.description && (
+        <p className="mt-6 leading-relaxed text-muted-foreground">
+          {profile.description}
+        </p>
+      )}
+      <div className="mt-8 flex gap-3">
+        <Link href="/reservations" className={buttonVariants()}>
+          Reservar mesa
+        </Link>
+        <Link href="/contact" className={buttonVariants({ variant: "outline" })}>
+          Ver contacto
+        </Link>
+      </div>
+    </section>
   );
 }

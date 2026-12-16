@@ -3,7 +3,7 @@ import { SESSION_COOKIE } from "@/lib/session";
 import { tenantFromHost } from "@/lib/tenant";
 
 // Páginas de un restaurante que se pueden ver sin iniciar sesión
-const PUBLIC_TENANT_PATHS = ["/", "/signin"];
+const PUBLIC_TENANT_PATHS = ["/", "/signin", "/contact"];
 
 
 export function proxy(request: NextRequest) {
