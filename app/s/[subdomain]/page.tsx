@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { buttonVariants } from "@/components/ui/button";
-import { getRestaurantProfile, getTenantBySlug } from "@/lib/strapi";
+import { getRestaurantProfile } from "@/lib/dal/restaurant-profiles";
+import { getTenantBySlug } from "@/lib/dal/tenants";
 
 export default function TenantPage({
   params,

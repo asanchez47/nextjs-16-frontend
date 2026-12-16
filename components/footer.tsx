@@ -1,5 +1,6 @@
 import { Suspense } from "react";
-import { getRestaurantProfile, getTenantBySlug } from "@/lib/strapi";
+import { getRestaurantProfile } from "@/lib/dal/restaurant-profiles";
+import { getTenantBySlug } from "@/lib/dal/tenants";
 import { getTenantSlug } from "@/lib/tenant";
 
 export function Footer() {

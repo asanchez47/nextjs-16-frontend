@@ -1,5 +1,5 @@
 import { HeroSection } from "@/components/hero-section";
-import { getHomePage } from "@/lib/strapi";
+import { getHomePage } from "@/lib/dal/home-page";
 
 
 export async function generateMetadata() {

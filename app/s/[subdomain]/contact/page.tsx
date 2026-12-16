@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { getRestaurantProfile, getTenantBySlug } from "@/lib/strapi";
+import { getRestaurantProfile } from "@/lib/dal/restaurant-profiles";
+import { getTenantBySlug } from "@/lib/dal/tenants";
 
 export default function ContactPage({
   params,

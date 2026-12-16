@@ -1,7 +1,7 @@
 "use server";                                                    
 
 import { redirect } from "next/navigation";
-import { loginInStrapi } from "@/lib/strapi";
+import { loginInStrapi } from "@/lib/dal/auth";
 import { createSession } from "@/lib/session";
 import { LoginSchema } from "@/app/(auth)/schema";  // Importa el esquema de validación de login
 

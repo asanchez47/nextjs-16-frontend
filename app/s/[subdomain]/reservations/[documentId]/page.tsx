@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { getReservation } from "@/lib/strapi";
+import { getReservation } from "@/lib/dal/reservations";
 import { EditReservationForm } from "../edit-reservation-form";
 
 export default function ReservationPage({

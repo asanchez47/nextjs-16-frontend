@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BASE_URL } from "@/lib/strapi";
+import { BASE_URL } from "@/lib/dal/client";
 
 const styles = {
   header: "relative h-[600px] overflow-hidden",

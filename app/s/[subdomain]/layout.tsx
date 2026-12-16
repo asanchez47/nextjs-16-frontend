@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getTenantBySlug } from "@/lib/strapi";
+import { getTenantBySlug } from "@/lib/dal/tenants";
 
 // Solo colores hexadecimales: este valor se escribe dentro del CSS de la página
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;

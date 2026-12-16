@@ -1,11 +1,9 @@
 import Image from "next/image";                                 
 import Link from "next/link";
 import { Suspense } from "react";
-import {
-  getCurrentUser,
-  getRestaurantProfile,                                         
-  getTenantBySlug,
-} from "@/lib/strapi";
+import { getCurrentUser } from "@/lib/dal/auth";
+import { getRestaurantProfile } from "@/lib/dal/restaurant-profiles";
+import { getTenantBySlug } from "@/lib/dal/tenants";
 import { Button } from "@/components/ui/button";
 import { NavLinks } from "@/components/nav-links";              
 import { logout } from "@/app/(auth)/actions";

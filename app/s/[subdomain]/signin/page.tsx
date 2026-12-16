@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { getTenantBySlug } from "@/lib/strapi";
+import { getTenantBySlug } from "@/lib/dal/tenants";
 import { LoginForm } from "./login-form";
 
 export default function SigninPage({
