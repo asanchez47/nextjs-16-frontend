@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Informe HTML que genera `pnpm test:coverage`
+    "coverage/**",
   ]),
 ]);
 
