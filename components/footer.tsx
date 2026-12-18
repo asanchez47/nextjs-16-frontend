@@ -23,9 +23,10 @@ async function FooterContent() {
   const owner = tenant?.name ?? "Rootstack";
 
   const copyright = (
-    <p className="text-center">
-      © {await getYear()} {owner}. Todos los derechos reservados.
-    </p>
+    <div className="text-center">
+      <p>© {await getYear()} {owner}. Todos los derechos reservados.</p>
+      <p className="text-xs">Desplegado automáticamente con GitHub Actions</p>
+    </div>
   );
 
   if (!tenant) return copyright;
